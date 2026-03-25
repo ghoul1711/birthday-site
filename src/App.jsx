@@ -179,7 +179,7 @@ export default function App() {
 )}
         {page === "her" && <BirthdayGirl />}
         {page === "guest" && <GuestPage />}
-        {page === "guess" && role === "admin" && <GuessGame />}
+       {page === "guess" && <GuessGame role={role} />}
         {page === "activity" && <ActivityGame role={role} />}
         {page === "final" && <FinalSequence />}
 

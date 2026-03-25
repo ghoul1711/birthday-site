@@ -1,4 +1,6 @@
 import { useState, useEffect } from "react";
+import { collection, addDoc, getDocs } from "firebase/firestore";
+import { db } from "../firebase";
 
 const activities = [
   "Late night calls ☎️",
@@ -8,10 +10,10 @@ const activities = [
   "Cried together 😢",
   "Laughed uncontrollably 😂",
   "Ignored each other 🙄",
-  "Took a T-Break💪",
+  "Took a T-Break 💪",
   "Talked about dreams 🌟",
   "Sent memes daily 📱",
-  "Had Chai with her at Riya",
+  "Had Chai with her at Riya ☕",
 ];
 
 export default function ActivityGame({ role }) {
@@ -20,13 +22,20 @@ export default function ActivityGame({ role }) {
   const [name, setName] = useState("");
   const [allResults, setAllResults] = useState([]);
 
+  // 🔥 LOAD DATA FOR ADMIN (FROM FIREBASE)
   useEffect(() => {
     if (role === "admin") {
-      const data = JSON.parse(localStorage.getItem("activityResults")) || [];
-      setAllResults(data);
+      const fetchData = async () => {
+        const querySnapshot = await getDocs(collection(db, "activities"));
+        const data = querySnapshot.docs.map(doc => doc.data());
+        setAllResults(data);
+      };
+
+      fetchData();
     }
   }, [role]);
 
+  // SELECT TOGGLE
   const toggle = (item) => {
     if (selected.includes(item)) {
       setSelected(selected.filter((i) => i !== item));
@@ -35,24 +44,18 @@ export default function ActivityGame({ role }) {
     }
   };
 
-  const submit = () => {
-    if (!name) return alert("Enter your name 😤");
+  // 🔥 SUBMIT TO FIREBASE
+  const submit = async () => {
+  if (!name) return alert("Enter your name 😤");
 
-    const existing = JSON.parse(localStorage.getItem("activityResults")) || [];
+  await addDoc(collection(db, "activities"), {
+    name,
+    selected,
+    time: new Date().toLocaleString(),
+  });
 
-    const newEntry = {
-      name,
-      selected,
-      time: new Date().toLocaleString(),
-    };
-
-    localStorage.setItem(
-      "activityResults",
-      JSON.stringify([...existing, newEntry])
-    );
-
-    setSubmitted(true);
-  };
+  setSubmitted(true);
+};
 
   // ================= ADMIN =================
   if (role === "admin") {
@@ -60,21 +63,25 @@ export default function ActivityGame({ role }) {
       <div style={{ padding: "20px" }}>
         <h2>Activity Dashboard 📊</h2>
 
-        {allResults.map((entry, i) => (
-          <div key={i} style={{
-            marginBottom: "20px",
-            padding: "15px",
-            borderRadius: "15px",
-            background: "rgba(255,255,255,0.08)"
-          }}>
-            <h3>👤 {entry.name}</h3>
-            <p style={{ fontSize: "12px", color: "#aaa" }}>{entry.time}</p>
+        {allResults.length === 0 ? (
+          <p>No submissions yet 😢</p>
+        ) : (
+          allResults.map((entry, i) => (
+            <div key={i} style={{
+              marginBottom: "20px",
+              padding: "15px",
+              borderRadius: "15px",
+              background: "rgba(255,255,255,0.08)"
+            }}>
+              <h3>👤 {entry.name}</h3>
+              <p style={{ fontSize: "12px", color: "#aaa" }}>{entry.time}</p>
 
-            {entry.selected.map((item, idx) => (
-              <div key={idx}>✔ {item}</div>
-            ))}
-          </div>
-        ))}
+              {entry.selected.map((item, idx) => (
+                <div key={idx}>✔ {item}</div>
+              ))}
+            </div>
+          ))
+        )}
       </div>
     );
   }

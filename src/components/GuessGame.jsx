@@ -1,62 +1,65 @@
-import confetti from "canvas-confetti";
 import { useEffect, useState } from "react";
+import { collection, getDocs, updateDoc, doc } from "firebase/firestore";
+import { db } from "../firebase";
 
-export default function GuessGame() {
+export default function GuessGame({ role }) {
   const [wishes, setWishes] = useState([]);
-  const [index, setIndex] = useState(0);
-  const [revealed, setRevealed] = useState(false);
 
+  // 🔥 FETCH WISHES
   useEffect(() => {
-    const data = JSON.parse(localStorage.getItem("wishes")) || [];
-    setWishes(data);
+    const fetchData = async () => {
+      const snapshot = await getDocs(collection(db, "wishes"));
+      const data = snapshot.docs.map((docItem) => ({
+        id: docItem.id,
+        ...docItem.data(),
+      }));
+      setWishes(data);
+    };
+
+    fetchData();
   }, []);
 
-  if (wishes.length === 0) {
-    return <p>No wishes yet 😢</p>;
-  }
+  // 🔥 REVEAL NAME
+  const reveal = async (id) => {
+    await updateDoc(doc(db, "wishes", id), {
+      revealed: true,
+    });
 
-  const current = wishes[index];
+    // update UI
+    setWishes((prev) =>
+      prev.map((w) =>
+        w.id === id ? { ...w, revealed: true } : w
+      )
+    );
+  };
 
   return (
-    <div className="text-center p-6">
+    <div style={{ padding: "20px" }}>
+      <h2>Guess Who Sent It 🤔</h2>
 
-      <h2 className="text-2xl mb-4">Guess Who Wrote This 🤔</h2>
+      {wishes.map((wish) => (
+        <div
+          key={wish.id}
+          style={{
+            marginBottom: "20px",
+            padding: "15px",
+            borderRadius: "15px",
+            background: "rgba(255,255,255,0.08)",
+          }}
+        >
+          <p>"{wish.text}"</p>
 
-     <div className="bg-white/10 backdrop-blur-xl p-6 rounded-2xl shadow-2xl border border-white/20">
-        <p className="text-lg mb-4">{current.text}</p>
-
-        {!revealed ? (
-          <button
-  onClick={() => {
-    setRevealed(true);
-
-    confetti({
-      particleCount: 120,
-      spread: 80,
-      origin: { y: 0.6 },
-    });
-  }}
-  className="bg-pink-400 px-4 py-2 rounded hover:scale-110"
->
-  Reveal 💖
-</button>
-        ) : (
-          <p className="font-bold text-xl">
-            {current.name || "Anonymous"} 🎉
-          </p>
-        )}
-      </div>
-
-      <button
-        onClick={() => {
-          setIndex((prev) => (prev + 1) % wishes.length);
-          setRevealed(false);
-        }}
-        className="mt-4 bg-purple-400 px-4 py-2 rounded"
-      >
-        Next →
-      </button>
-
+          {wish.revealed ? (
+            <h4>👤 {wish.name}</h4>
+          ) : role === "admin" ? (
+            <button onClick={() => reveal(wish.id)}>
+              Reveal 👀
+            </button>
+          ) : (
+            <p>Guess who 😉</p>
+          )}
+        </div>
+      ))}
     </div>
   );
 }
