@@ -10,7 +10,7 @@ export default function Login({ onLogin, onGuest }) {
   const [password, setPassword] = useState("");
 
   const handleLogin = () => {
-    if (password === "1234") onLogin(true);
+    if (password === "171104") onLogin(true);
     else alert("Wrong password 😝");
   };
 
